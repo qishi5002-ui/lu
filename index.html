@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XeinHack Store</title>
+<style>
+    * { box-sizing: border-box; margin:0; padding:0; }
+    body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg,#89f7fe 0%,#66a6ff 100%); color:#222; }
+    header { background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:100; box-shadow:0 2px 20px rgba(0,0,0,0.1); }
+    header .logo { font-size:1.8rem; font-weight:700; background:linear-gradient(45deg,#667eea,#764ba2); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    header button { background:#667eea; color:#fff; border:none; padding:.6rem 1rem; border-radius:20px; cursor:pointer; font-weight:600; }
+    .hero { text-align:center; padding:2rem; }
+    .note-box { background:white; padding:1rem; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.1); display:inline-block; margin-bottom:1rem; font-weight:700; }
+    .products-grid { display:grid; grid-template-columns: repeat(auto-fill,minmax(280px,1fr)); gap:1rem; max-width:1200px; margin:0 auto; }
+    .product-card { background: rgba(255,255,255,0.95); border-radius:12px; overflow:hidden; box-shadow:0 8px 25px rgba(0,0,0,0.08); transition:transform .18s; }
+    .product-card:hover { transform: translateY(-6px); }
+    .product-image { height:150px; display:flex; align-items:center; justify-content:center; font-size:3rem; background: linear-gradient(45deg,#667eea,#764ba2); color:white; }
+    .product-info { padding:1rem; }
+    .product-title { font-weight:700; margin-bottom:.3rem; }
+    .product-platform { color:#667eea; margin-bottom:.6rem; }
+    .duration-selector select { width:100%; padding:.45rem; border-radius:6px; border:1px solid #e6eef8; margin-bottom:.5rem; }
+    .duration-price { color:#667eea; font-weight:700; margin-bottom:.6rem; }
+    .add-to-cart { width:100%; padding:.6rem; border-radius:8px; background:#667eea; color:white; border:none; cursor:pointer; font-weight:700; }
+
+    /* Pages */
+    .page { display:none; max-width:1200px; margin:1rem auto; padding:1rem; }
+    .page.active { display:block; }
+
+    /* Cart Page */
+    .cart-item { display:flex; justify-content:space-between; align-items:center; padding:.5rem 0; border-bottom:1px solid #eee; }
+    .cart-item button { margin-left:.3rem; padding:.2rem .5rem; cursor:pointer; border:none; border-radius:5px; }
+
+    /* Checkout */
+    .checkout-products { margin-bottom:1rem; }
+    .checkout-products div { display:flex; justify-content:space-between; padding:.3rem 0; border-bottom:1px dashed #ccc; }
+    .checkout-wallet { background:#f0f4f7; padding:1rem; border-radius:8px; margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center; }
+    .checkout-wallet button { padding:.4rem .8rem; border-radius:6px; border:none; background:#667eea; color:white; cursor:pointer; }
+    input.telegram { width:100%; padding:.6rem; border-radius:6px; border:1px solid #ccc; margin-bottom:1rem; }
+    .btn-primary { background:#667eea; color:white; padding:.8rem 1.2rem; border:none; border-radius:8px; cursor:pointer; font-weight:700; width:100%; }
+
+    /* Receipt */
+    .receipt { background:white; padding:1rem 2rem; border-radius:10px; box-shadow:0 6px 20px rgba(0,0,0,0.1); }
+    .receipt h2 { margin-bottom:1rem; }
+    .receipt div { display:flex; justify-content:space-between; padding:.3rem 0; }
+    .note-receipt { margin-top:1rem; font-weight:700; color:#333; }
+
+    /* Notifications */
+    #notifications { position:fixed; bottom:10px; left:10px; z-index:9999; max-width:250px; }
+    .notif { background:white; padding:.5rem .8rem; margin-top:.3rem; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15); font-size:.9rem; }
+
+    @media(max-width:900px) { .products-grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="logo">🎮 XeinHack</div>
+    <button onclick="showPage('cart')">Cart <span id="cart-count">0</span></button>
+</header>
+
+<!-- Hero / Store Page -->
+<section class="hero page active" id="store">
+    <div class="note-box">NOTE: Please be reminded to screenshot your crypto payment</div>
+    <div class="products-grid" id="products-grid"></div>
+</section>
+
+<!-- Cart Page -->
+<section class="page" id="cart">
+    <h2>Your Cart</h2>
+    <div id="cart-items"></div>
+    <div style="margin-top:1rem; font-weight:700;">Total: $<span id="cart-total">0.00</span> USDT</div>
+    <button class="btn-primary" onclick="proceedCheckout()">Proceed to Checkout</button>
+    <button style="margin-top:.5rem;" class="btn-primary" onclick="showPage('store')">Back to Store</button>
+</section>
+
+<!-- Checkout Page -->
+<section class="page" id="checkout">
+    <h2>Checkout</h2>
+    <div class="checkout-products" id="checkout-products"></div>
+    <div class="checkout-wallet">
+        <span id="wallet-address">TEwKbkNdXqvNUG951nYTCRF6UjLGBn7pqc</span>
+        <button onclick="copyWallet()">Copy</button>
+    </div>
+    <input class="telegram" type="text" placeholder="Enter your Telegram username" id="telegram-username">
+    <button class="btn-primary" onclick="checkoutPaid()">I’ve Paid</button>
+    <button style="margin-top:.5rem;" class="btn-primary" onclick="showPage('cart')">Back to Cart</button>
+</section>
+
+<!-- Receipt Page -->
+<section class="page" id="receipt">
+    <h2>Receipt</h2>
+    <div class="receipt" id="receipt-content"></div>
+    <button style="margin-top:1rem;" class="btn-primary" onclick="showPage('store')">Back to Store</button>
+</section>
+
+<div id="notifications"></div>
+
+<script>
+const products = [
+    {id:1, title:"Xein Pubg Key", platform:"Digital Key", pricing:{"1_day":5,"3_days":8,"7_days":12,"30_days":23}, icon:"🎯"},
+    {id:2, title:"Xein Delta Force Key", platform:"Digital Key", pricing:{"1_day":4,"3_days":7,"7_days":11,"30_days":22}, icon:"⚡"}
+];
+let cart = [];
+
+function showPage(pageId) {
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+}
+
+function renderProducts() {
+    const grid = document.getElementById('products-grid');
+    grid.innerHTML = '';
+    products.forEach(p => {
+        let options = '';
+        for(const [k,v] of Object.entries(p.pricing)) {
+            const label = k.replace('_',' ').replace(/\b\w/g,l=>l.toUpperCase());
+            options += `<option value="${k}">${label} - $${v}</option>`;
+        }
+        const card = document.createElement('div');
+        card.className='product-card';
+        card.innerHTML = `
+            <div class="product-image">${p.icon}</div>
+            <div class="product-info">
+                <div class="product-title">${p.title}</div>
+                <div class="product-platform">${p.platform}</div>
+                <div class="duration-selector">
+                    <select id="duration-${p.id}">
+                        ${options}
+                    </select>
+                </div>
+                <div class="duration-price" id="price-${p.id}">$${p.pricing['1_day']}</div>
+                <button class="add-to-cart" onclick="addToCart(${p.id})">Add to Cart</button>
+            </div>
+        `;
+        grid.appendChild(card);
+        const selectEl = card.querySelector('select');
+        const priceEl = card.querySelector(`#price-${p.id}`);
+        selectEl.addEventListener('change', ()=>{ priceEl.textContent = `$${p.pricing[selectEl.value]}` });
+    });
+}
+renderProducts();
+// Part 2: Scripts for cart, checkout, receipt, notifications
+function addToCart(productId) {
+    const p = products.find(x=>x.id===productId);
+    const duration = document.getElementById(`duration-${productId}`).value;
+    const price = p.pricing[duration];
+    const existing = cart.find(x=>x.id===productId && x.duration===duration);
+    if(existing) { existing.qty++; } 
+    else { cart.push({id:productId, title:p.title, duration, price, qty:1}); }
+    updateCart();
+}
+
+function updateCart() {
+    const itemsDiv = document.getElementById('cart-items');
+    itemsDiv.innerHTML = '';
+    let total = 0;
+    cart.forEach((item,index)=>{
+        total += item.price * item.qty;
+        const div = document.createElement('div');
+        div.className='cart-item';
+        div.innerHTML = `
+            ${item.title} (${item.duration.replace('_',' ')}) x${item.qty} - $${item.price*item.qty}
+            <div>
+                <button onclick="changeQty(${index},1)">+</button>
+                <button onclick="changeQty(${index},-1)">-</button>
+            </div>
+        `;
+        itemsDiv.appendChild(div);
+    });
+    document.getElementById('cart-total').textContent = total.toFixed(2);
+    document.getElementById('cart-count').textContent = cart.reduce((a,b)=>a+b.qty,0);
+}
+
+function changeQty(index,delta) {
+    cart[index].qty += delta;
+    if(cart[index].qty<=0) cart.splice(index,1);
+    updateCart();
+}
+
+function proceedCheckout() {
+    if(cart.length===0) { alert('Cart is empty'); return; }
+    const checkoutDiv = document.getElementById('checkout-products');
+    checkoutDiv.innerHTML = '';
+    cart.forEach(item=>{
+        const div = document.createElement('div');
+        div.textContent = `${item.title} (${item.duration.replace('_',' ')}) x${item.qty} - $${item.price*item.qty}`;
+        checkoutDiv.appendChild(div);
+    });
+    showPage('checkout');
+}
+
+function copyWallet() {
+    const wallet = document.getElementById('wallet-address').textContent;
+    navigator.clipboard.writeText(wallet);
+    alert('Wallet address copied!');
+}
+
+function checkoutPaid() {
+    const telegram = document.getElementById('telegram-username').value.trim();
+    if(telegram==='') { alert('Enter your Telegram username'); return; }
+    generateReceipt(telegram);
+    cart = [];
+    updateCart();
+    showPage('receipt');
+    addRandomNotification();
+}
+
+function generateReceipt(telegram) {
+    const receiptDiv = document.getElementById('receipt-content');
+    const orderId = Math.floor(Math.random()*1000000);
+    let html = `<div>Order ID: ${orderId}</div>`;
+    html += `<div>Telegram: ${telegram}</div>`;
+    html += `<hr>`;
+    let total=0;
+    cart.forEach(item=>{
+        const sub = item.price*item.qty;
+        total+=sub;
+        html += `<div>${item.title} (${item.duration.replace('_',' ')}) x${item.qty} - $${sub}</div>`;
+    });
+    html += `<hr><div>Total: $${total.toFixed(2)}</div>`;
+    html += `<div class="note-receipt">NOTE: Please send BOTH screenshots of your crypto payment and your receipt to <a href="https://t.me/cocomelonqueen" target="_blank">@cocomelonqueen</a></div>`;
+    receiptDiv.innerHTML = html;
+}
+
+// Recent Purchase Notifications
+const sampleUsers = ['alice123','bob_tech','charlie01','delta_gamer','eve2025','fiona_x','gamer_77','hackerjoe'];
+const sampleProducts = ['Xein Pubg Key','Xein Delta Force Key'];
+function addRandomNotification() {
+    const notifDiv = document.getElementById('notifications');
+    const username = sampleUsers[Math.floor(Math.random()*sampleUsers.length)];
+    const product = sampleProducts[Math.floor(Math.random()*sampleProducts.length)];
+    const minutesAgo = Math.floor(Math.random()*59)+1;
+    const notif = document.createElement('div');
+    notif.className='notif';
+    notif.textContent = `${username} bought ${product} ${minutesAgo} minutes ago`;
+    notifDiv.appendChild(notif);
+    setTimeout(()=>{ notifDiv.removeChild(notif); }, Math.random()*5000+5000); // remove after 5-10 sec
+}
+
+// Auto notifications every 10-20 seconds
+setInterval(addRandomNotification, Math.random()*10000+10000);
+</script>
+</body>
+</html>
